@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Word Love Code</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #05010a;
+    overflow: hidden;
+    font-family: 'Segoe UI', sans-serif;
+  }
+
+  canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+
+  #canvas-matrix {
+    width: 100%;
+    height: 100%;
+    z-index: 8888;
+  }
+
+  #canvas {
+    width: 100%;
+    height: 100%;
+    z-index: 9999;
+  }
+
+  .overlay {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    z-index: 10000;
+    pointer-events: none;
+  }
+
+  .tabs {
+    position: absolute;
+    top: 24px;
+    left: 24px;
+    pointer-events: auto;
+  }
+
+  .tabs-labels {
+    display: flex;
+    gap: 18px;
+  }
+
+  .tabs-label {
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: rgba(255, 160, 200, 0.55);
+    cursor: pointer;
+    transition: color 0.25s ease;
+  }
+
+  .tabs-label:hover,
+  .tabs-label.active {
+    color: #ff6fa5;
+  }
+
+  .tabs-panels {
+    margin-top: 10px;
+    max-width: 220px;
+  }
+
+  .tabs-panel {
+    display: none;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.6);
+  }
+
+  .tabs-panel.active {
+    display: block;
+  }
+
+  .tabs-panel li {
+    white-space: nowrap;
+  }
+
+  .tabs-panel li span {
+    color: #ff8fb8;
+    margin-right: 6px;
+  }
+
+  #pinboard {
+    position: absolute;
+    z-index: 8888;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
+  #pinboard h1 {
+    font-family: 'Comic Sans MS', cursive, sans-serif;
+    font-size: clamp(14px, 2.2vw, 22px);
+    color: #ff5c8a;
+    text-shadow: 0 0 18px rgba(255, 92, 138, 0.65), 0 0 40px rgba(255, 92, 138, 0.35);
+    opacity: 0;
+    transition: opacity 1.2s ease;
+    text-align: center;
+    white-space: nowrap;
+    margin: 0;
+  }
+
+  #pinboard h1.visible {
+    opacity: 1;
+  }
+</style>
+</head>
+<body>
+
+  <canvas id="canvas-matrix"></canvas>
+  <canvas id="canvas"></canvas>
+
+  <div class="overlay">
+    <div class="tabs">
+      <div class="tabs-labels">
+        <span class="tabs-label active" data-tab="info">Info</span>
+        <span class="tabs-label" data-tab="commands">Commands</span>
+        <span class="tabs-label" data-tab="share">Share</span>
+      </div>
+      <div class="tabs-panels">
+        <ul class="tabs-panel info active">
+          <li>A matrix rain that blooms into a countdown,</li>
+          <li>then spells out a message,</li>
+          <li>then settles into a heart.</li>
+        </ul>
+        <ul class="tabs-panel commands">
+          <li><span>[R]</span>Reform shape</li>
+          <li><span>[H]</span>Toggle hearts</li>
+          <li><span>[SPACE]</span>Pause rain</li>
+          <li><span>[S]</span>Save frame</li>
+        </ul>
+        <ul class="tabs-panel share">
+          <li><span>&#128279;</span>Copy link</li>
+          <li><span>&#128241;</span>Send to someone</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div id="pinboard">
+    <h1 id="loveText">I Love You Baby &#129293;</h1>
+  </div>
+
+<script>
+  const matrixCanvas = document.getElementById('canvas-matrix');
+  const mctx = matrixCanvas.getContext('2d');
+
+  const glyphs = 'ILOVEYOUBABY♥♡';
+  let fontSize = 16;
+  let columns, drops;
+
+  function resizeMatrix() {
+    matrixCanvas.width = window.innerWidth;
+    matrixCanvas.height = window.innerHeight;
+    columns = Math.floor(matrixCanvas.width / fontSize);
+    drops = new Array(columns).fill(1);
+  }
+  resizeMatrix();
+  window.addEventListener('resize', resizeMatrix);
+
+  function drawMatrix() {
+    mctx.fillStyle = 'rgba(5, 1, 10, 0.08)';
+    mctx.fillRect(0, 0, matrixCanvas.width, matrixCanvas.height);
+
+    mctx.font = fontSize + 'px monospace';
+
+    for (let i = 0; i < drops.length; i++) {
+      const char = glyphs[Math.floor(Math.random() * glyphs.length)];
+      const x = i * fontSize;
+      const y = drops[i] * fontSize;
+
+      mctx.fillStyle = char === '♥' || char === '♡'
+        ? '#ff5c8a'
+        : 'rgba(255, 110, 160, 0.75)';
+
+      mctx.fillText(char, x, y);
+
+      if (y > matrixCanvas.height && Math.random() > 0.975) {
+        drops[i] = 0;
+      }
+      drops[i]++;
+    }
+  }
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+  const sampler = document.createElement('canvas');
+  const sctx = sampler.getContext('2d');
+
+  function samplePointsFromText(text, fontPx, fontFamily) {
+    sampler.width = canvas.width;
+    sampler.height = canvas.height;
+    sctx.clearRect(0, 0, sampler.width, sampler.height);
+    sctx.fillStyle = '#fff';
+    sctx.font = `bold ${fontPx}px ${fontFamily}`;
+    sctx.textAlign = 'center';
+    sctx.textBaseline = 'middle';
+    sctx.fillText(text, sampler.width / 2, sampler.height / 2 - 40);
+
+    const img = sctx.getImageData(0, 0, sampler.width, sampler.height).data;
+    const points = [];
+    const gap = Math.max(3, Math.floor(fontPx / 22)); // sampling density
+
+    for (let y = 0; y < sampler.height; y += gap) {
+      for (let x = 0; x < sampler.width; x += gap) {
+        const alpha = img[(y * sampler.width + x) * 4 + 3];
+        if (alpha > 128) points.push({ x, y });
+      }
+    }
+    return points;
+  }
+
+  function samplePointsFromHeartOutline(cx, cy, scale, count) {
+    const points = [];
+    for (let i = 0; i < count; i++) {
+      const t = (i / count) * Math.PI * 2;
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      points.push({ x: cx + x * scale, y: cy + y * scale });
+    }
+    return points;
+  }
+
+  const PARTICLE_COUNT = 420;
+  const particles = [];
+
+  function initParticles() {
+    particles.length = 0;
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      particles.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        tx: canvas.width / 2,
+        ty: canvas.height / 2,
+        size: Math.random() * 2.2 + 1.3,
+        speed: Math.random() * 0.05 + 0.03
+      });
+    }
+  }
+  initParticles();
+  window.addEventListener('resize', initParticles);
+
+  function setTargets(points) {
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      const target = points.length ? points[i % points.length] : { x: canvas.width / 2, y: canvas.height / 2 };
+      // add tiny per-particle jitter so the shape looks organic, not a grid
+      p.tx = target.x + (Math.random() - 0.5) * 4;
+      p.ty = target.y + (Math.random() - 0.5) * 4;
+      p.speed = Math.random() * 0.05 + 0.03;
+    }
+  }
+  function explodeParticles() {
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2;
+    for (const p of particles) {
+      const angle = Math.atan2(p.y - cy, p.x - cx) + (Math.random() - 0.5) * 0.6;
+      const dist = Math.max(canvas.width, canvas.height) * (0.5 + Math.random() * 0.5);
+      p.tx = cx + Math.cos(angle) * dist;
+      p.ty = cy + Math.sin(angle) * dist;
+      p.speed = 0.08 + Math.random() * 0.05;
+    }
+  }
+
+  function drawParticles() {
+    for (const p of particles) {
+      p.x += (p.tx - p.x) * p.speed;
+      p.y += (p.ty - p.y) * p.speed;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+      ctx.shadowColor = '#ffffff';
+      ctx.shadowBlur = 10;
+      ctx.fill();
+    }
+  }
+  function loop() {
+    drawMatrix();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawParticles();
+    requestAnimationFrame(loop);
+  }
+  loop();
+  const loveTextEl = document.getElementById('loveText');
+  const pinboardEl = document.getElementById('pinboard');
+
+  function wait(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  function morphToText(text, fontPx, holdMs) {
+    const pts = samplePointsFromText(text, fontPx, "'Comic Sans MS', cursive, sans-serif");
+    setTargets(pts);
+    return wait(holdMs);
+  }
+
+  async function blast(ms = 500) {
+    explodeParticles();
+    await wait(ms);
+  }
+
+  async function morphToHeart(holdMs) {
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2 - 40;
+    const scale = Math.min(canvas.width, canvas.height) / 55;
+    const pts = samplePointsFromHeartOutline(cx, cy, scale, PARTICLE_COUNT);
+    setTargets(pts);
+    pinboardEl.style.left = cx + 'px';
+    pinboardEl.style.top = cy + 'px';
+
+    await wait(holdMs);
+  }
+
+  async function runSequence() {
+    const countdownFont = Math.min(canvas.width, canvas.height) * 0.55;
+    await morphToText('3', countdownFont, 3000);
+    await blast(600);
+    await morphToText('2', countdownFont, 3000);
+    await blast(600);
+    await morphToText('1', countdownFont, 3000);
+    await blast(700);
+    const words = ['You', 'Are', 'My', 'Love'];
+    for (const w of words) {
+      await morphToText(w, 150, 1300);
+      await blast(450);
+    }
+    await morphToHeart(1800);
+    loveTextEl.classList.add('visible');
+  }
+
+  runSequence();
+  document.querySelectorAll('.tabs-label').forEach(label => {
+    label.addEventListener('click', () => {
+      document.querySelectorAll('.tabs-label').forEach(l => l.classList.remove('active'));
+      label.classList.add('active');
+
+      const tab = label.dataset.tab;
+      document.querySelectorAll('.tabs-panel').forEach(panel => {
+        panel.classList.toggle('active', panel.classList.contains(tab));
+      });
+    });
+  });
+</script>
+
+</body>
+</html>
